@@ -37,14 +37,16 @@ jobs:
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
         lunch twrp_camellia-eng
-        mka recoveryimage -j$(nproc --all) || mka vendorbootimage -j$(nproc --all)
+        mka bootimage -j$(nproc --all) || mka vendorbootimage -j$(nproc --all) || mka recoveryimage -j$(nproc --all)
 
     - name: Prepare Artifacts
       run: |
         mkdir -p ~/artifacts
-        find ~/fox/out/target/product/ -type f \( -name "*.img" -o -name "*.zip" \) -exec cp {} ~/artifacts/ \;
-        echo "Собранные файлы:"
+        find ~/fox/out/target/product/ -name "*.img" -o -name "*.zip" | xargs -I {} cp {} ~/artifacts/ || true
+        echo "Содержимое папки artifacts:"
         ls -la ~/artifacts/
+        echo "Содержимое каталога компиляции camellia:"
+        ls -la ~/fox/out/target/product/camellia/ || true
 
     - name: Upload Recovery Image
       uses: actions/upload-artifact@v4
