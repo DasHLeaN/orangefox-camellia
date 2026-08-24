@@ -28,8 +28,12 @@ jobs:
         git config --global url."https://github.com/".insteadOf "git@github.com:"
         git config --global url."https://gitlab.com/".insteadOf "git://gitlab.com/"
         git config --global url."https://gitlab.com/".insteadOf "git@gitlab.com:"
-        mkdir -p ~/fox && cd ~/fox
-        repo init -u https://gitlab.com/OrangeFox/Manifest.git -b fox_12.1 --depth=1 --no-repo-verify
+        export GIT_TERMINAL_PROMPT=0
+
+        mkdir -p ~/fox/.repo
+        git clone https://gitlab.com/OrangeFox/Manifest.git ~/fox/.repo/manifests -b fox_12.1 --depth=1
+        cd ~/fox
+        repo init -m default.xml
         repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
         git clone https://github.com/cristidclxvi/device_xiaomi_camellia-fox device/xiaomi/camellia
 
