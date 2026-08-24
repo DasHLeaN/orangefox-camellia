@@ -29,7 +29,6 @@ jobs:
         repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1 --depth=1
         repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 
-        git clone https://gitlab.com/OrangeFox/vendor/fox.git vendor/fox --depth=1
         git clone https://github.com/cristidclxvi/device_xiaomi_camellia-fox device/xiaomi/camellia
 
     - name: Build OrangeFox
