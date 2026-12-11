@@ -31,7 +31,7 @@ jobs:
           git -C "$RUNNER_TEMP/orangefox-sync" rev-parse HEAD
           sync_commit="$(git -C "$RUNNER_TEMP/orangefox-sync" rev-parse HEAD)"
           printf 'OrangeFox sync: %s\n' "$sync_commit"
-          bash "$RUNNER_TEMP/orangefox-sync/orangefox_sync.sh" --branch 12.1 --path "$GITHUB_WORKSPACE/fox"
+          (cd "$RUNNER_TEMP/orangefox-sync" && bash ./orangefox_sync.sh --branch 12.1 --path "$GITHUB_WORKSPACE/fox")
           cd "$GITHUB_WORKSPACE/fox"
           test -d vendor/recovery
           git clone --branch fox_12.1 --depth 1 https://github.com/cristidclxvi/device_xiaomi_camellia-fox.git device/xiaomi/camellia
