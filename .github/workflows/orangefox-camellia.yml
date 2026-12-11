@@ -1,0 +1,72 @@
+name: Build OrangeFox 12.1 for camellia
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/orangefox-camellia.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Prepare build environment
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+          sudo apt-get update
+          sudo apt-get install -y git git-lfs gnupg flex bison gperf build-essential zip curl zlib1g-dev gcc-multilib g++-multilib libc6-dev-i386 lib32ncurses5-dev x11proto-core-dev libx11-dev lib32z1-dev libxml2-utils xsltproc unzip python-is-python3 bc rsync
+          curl -fsSL --retry 3 https://storage.googleapis.com/git-repo-downloads/repo -o "$RUNNER_TEMP/repo"
+          sudo install -m 755 "$RUNNER_TEMP/repo" /usr/local/bin/repo
+          df -h "$GITHUB_WORKSPACE"
+          git config --global user.name "GitHub Actions"
+          git config --global user.email "actions@github.com"
+      - name: Sync OrangeFox and camellia device tree
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/fox"
+          git clone --depth 1 https://gitlab.com/OrangeFox/sync.git "$RUNNER_TEMP/orangefox-sync"
+          git -C "$RUNNER_TEMP/orangefox-sync" rev-parse HEAD
+          sync_commit="$(git -C "$RUNNER_TEMP/orangefox-sync" rev-parse HEAD)"
+          printf 'OrangeFox sync: %s\n' "$sync_commit"
+          bash "$RUNNER_TEMP/orangefox-sync/orangefox_sync.sh" --branch 12.1 --path "$GITHUB_WORKSPACE/fox"
+          cd "$GITHUB_WORKSPACE/fox"
+          test -d vendor/recovery
+          git clone --branch fox_12.1 --depth 1 https://github.com/cristidclxvi/device_xiaomi_camellia-fox.git device/xiaomi/camellia
+          git -C device/xiaomi/camellia rev-parse HEAD
+          df -h .
+      - name: Build OrangeFox recovery
+        run: |
+          cd "$GITHUB_WORKSPACE/fox"
+          set +u
+          source build/envsetup.sh
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export FOX_BUILD_DEVICE=camellia
+          lunch twrp_camellia-eng
+          mka adbd bootimage recoveryimage
+      - name: Verify and stage artifacts
+        run: |
+          cd "$GITHUB_WORKSPACE/fox/out/target/product/camellia"
+          shopt -s nullglob
+          images=(OrangeFox-*.img)
+          if (( ${#images[@]} == 0 )); then
+            ls -lah
+            echo "::error::No OrangeFox image was produced."
+            exit 1
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          for image in "${images[@]}"; do
+            test -s "$image"
+            test "$(head -c 8 "$image")" = 'ANDROID!'
+            cp -- "$image" "$GITHUB_WORKSPACE/artifacts/"
+          done
+          cd "$GITHUB_WORKSPACE/artifacts"
+          sha256sum -- *.img | tee SHA256SUMS
+      - name: Upload OrangeFox image
+        uses: actions/upload-artifact@v7
+        with:
+          name: OrangeFox-camellia
+          path: artifacts/
+          if-no-files-found: error
